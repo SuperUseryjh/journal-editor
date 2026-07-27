@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>半月刊可视化编辑器 - Rima Theme</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.3.0/css/font-awesome.min.css">
+<style>
+/* ===== Editor Layout ===== */
+:root {
+  --sidebar-width: 420px;
+  --editor-bg: #f0f2f5;
+  --panel-bg: #fff;
+  --border-color: #e0e0e0;
+  --accent: #4169e1;
+  --accent-hover: #3158c8;
+  --text-primary: #222;
+  --text-secondary: #666;
+  --text-muted: #999;
+  --block-bg: #f8f9fb;
+  --font-mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', sans-serif;
+  background: var(--editor-bg);
+  color: var(--text-primary);
+  height: 100vh;
+  overflow: hidden;
+}
+.toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 1rem; height: 48px; background: var(--panel-bg);
+  border-bottom: 1px solid var(--border-color); gap: 0.5rem; flex-shrink: 0;
+}
+.toolbar-title { font-weight: 700; font-size: 1rem; color: var(--accent); white-space: nowrap; }
+.toolbar-title small { font-weight: 400; color: var(--text-muted); font-size: 0.75rem; margin-left: 0.4rem; }
+.toolbar-actions { display: flex; gap: 0.4rem; align-items: center; }
+.toolbar-actions .separator { width: 1px; height: 24px; background: var(--border-color); margin: 0 0.3rem; }
+.btn {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  padding: 0.35rem 0.75rem; border: 1px solid var(--border-color);
+  border-radius: 6px; background: var(--panel-bg); cursor: pointer;
+  font-size: 0.8rem; color: var(--text-primary); white-space: nowrap; transition: all 0.15s;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-success { background: #22a65e; color: #fff; border-color: #22a65e; }
+.btn-success:hover { background: #1a8a4e; }
+.btn-danger { color: #e74c3c; border-color: #e74c3c; }
+.btn-danger:hover { background: #e74c3c; color: #fff; }
+.btn-sm { padding: 0.25rem 0.5rem; font-size: 0.75rem; }
+.editor-layout { display: flex; height: calc(100vh - 48px); }
+.editor-panel {
+  width: var(--sidebar-width); min-width: var(--sidebar-width);
+  background: var(--panel-bg); border-right: 1px solid var(--border-color);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.editor-scroll { flex: 1; overflow-y: auto; padding: 0.75rem; }
+.metadata-section {
+  margin-bottom: 0.75rem; padding: 0.75rem;
+  background: var(--editor-bg); border-radius: 8px;
+}
+.metadata-section h3 {
+  font-size: 0.8rem; color: var(--text-muted);
+  margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em;
+}
+.metadata-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+.metadata-grid .full-width { grid-column: 1 / -1; }
+.form-group { margin-bottom: 0.35rem; }
+.form-group label { display: block; font-size: 0.72rem; color: var(--text-secondary); margin-bottom: 0.15rem; font-weight: 500; }
+.form-group input, .form-group textarea, .form-group select {
+  width: 100%; padding: 0.35rem 0.5rem; border: 1px solid var(--border-color);
+  border-radius: 4px; font-size: 0.8rem; font-family: inherit; outline: none; transition: border-color 0.15s;
+}
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: var(--accent); }
+.form-group textarea { min-height: 60px; resize: vertical; }
+.block-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.block-item { border: 1px solid var(--border-color); border-radius: 8px; background: var(--block-bg); overflow: hidden; }
+.block-item.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(65,105,225,0.15); }
+.block-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.5rem 0.65rem; background: var(--panel-bg);
+  border-bottom: 1px solid var(--border-color); cursor: pointer; user-select: none;
+}
+.block-header .block-type-badge { font-size: 0.7rem; font-weight: 600; color: var(--accent); display: flex; align-items: center; gap: 0.3rem; }
+.block-header .block-type-badge i { font-size: 0.8rem; }
+.block-header .block-actions { display: flex; gap: 0.2rem; }
+.block-body { padding: 0.65rem; }
+.block-body.collapsed { display: none; }
+.block-body .form-group { margin-bottom: 0.4rem; }
+.block-body .form-group label { font-size: 0.7rem; }
+.block-body .form-group input, .block-body .form-group textarea { font-size: 0.78rem; }
+.block-body .form-group textarea.body-text { min-height: 100px; }
+.block-body .form-group textarea.short-text { min-height: 50px; }
+.add-block-bar {
+  text-align: center; padding: 0.5rem; border: 2px dashed var(--border-color);
+  border-radius: 8px; cursor: pointer; transition: all 0.15s;
+}
+.add-block-bar:hover { border-color: var(--accent); background: rgba(65,105,225,0.04); }
+.add-block-bar span { font-size: 0.8rem; color: var(--text-muted); }
+.add-block-bar:hover span { color: var(--accent); }
+.preview-panel { flex: 1; display: flex; flex-direction: column; background: var(--editor-bg); }
+.preview-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.4rem 1rem; background: var(--panel-bg);
+  border-bottom: 1px solid var(--border-color); flex-shrink: 0;
+}
+.preview-header span { font-size: 0.8rem; color: var(--text-secondary); font-weight: 500; }
+.preview-frame-wrap { flex: 1; position: relative; overflow: hidden; }
+.preview-frame-wrap iframe { width: 100%; height: 100%; border: none; background: #fff; }
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 1000; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--panel-bg); border-radius: 12px; width: 90%; max-width: 800px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(0,0,0,0.2); }
+.modal-header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.2rem; border-bottom: 1px solid var(--border-color); }
+.modal-header h2 { font-size: 1rem; }
+.modal-header .close-btn { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text-muted); padding: 0.2rem; }
+.modal-header .close-btn:hover { color: var(--text-primary); }
+.modal-body { flex: 1; overflow-y: auto; padding: 1.2rem; }
+.modal-body textarea { width: 100%; min-height: 400px; font-family: var(--font-mono); font-size: 0.78rem; padding: 0.8rem; border: 1px solid var(--border-color); border-radius: 6px; resize: vertical; outline: none; }
+.modal-body textarea:focus { border-color: var(--accent); }
+.modal-footer { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0.8rem 1.2rem; border-top: 1px solid var(--border-color); }
+.editor-scroll::-webkit-scrollbar, .modal-body::-webkit-scrollbar { width: 6px; }
+.editor-scroll::-webkit-scrollbar-thumb, .modal-body::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+@media (max-width: 900px) {
+  .editor-layout { flex-direction: column; }
+  .editor-panel { width: 100%; min-width: 100%; max-height: 50vh; border-right: none; border-bottom: 1px solid var(--border-color); }
+  .preview-panel { min-height: 50vh; }
+}
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="toolbar-title">半月刊可视化编辑器 <small>Rima Theme</small></div>
+  <div class="toolbar-actions">
+    <button class="btn" onclick="addBlock('rima-title')"><i class="fa fa-header"></i> 刊头</button>
+    <button class="btn" onclick="addBlock('news')"><i class="fa fa-newspaper-o"></i> 新闻</button>
+    <button class="btn" onclick="addBlock('banner')"><i class="fa fa-exclamation-triangle"></i> Banner</button>
+    <button class="btn" onclick="addBlock('featured')"><i class="fa fa-star"></i> 选荐</button>
+    <button class="btn" onclick="addBlock('columns')"><i class="fa fa-columns"></i> 双列</button>
+    <button class="btn" onclick="addBlock('content1')"><i class="fa fa-file-text"></i> 内容块</button>
+    <button class="btn" onclick="addBlock('text')"><i class="fa fa-paragraph"></i> 文本</button>
+    <button class="btn" onclick="addBlock('hr')"><i class="fa fa-minus"></i></button>
+    <div class="separator"></div>
+    <button class="btn btn-primary" onclick="exportWikidot()"><i class="fa fa-code"></i> 导出</button>
+  </div>
+</div>
+
+<div class="editor-layout">
+  <div class="editor-panel">
+    <div class="editor-scroll" id="editorScroll">
+      <div class="metadata-section">
+        <h3>刊头设置</h3>
+        <div class="metadata-grid">
+          <div class="form-group full-width">
+            <label>刊头标题 (--p-header-title-content)</label>
+            <input type="text" id="meta-title" value="维基月报" oninput="updatePreview()">
+          </div>
+          <div class="form-group full-width">
+            <label>刊头标语 (--p-header-slogan-content)</label>
+            <input type="text" id="meta-slogan" value="记录，保存，并最终确证我们所知的一切。" oninput="updatePreview()">
+          </div>
+          <div class="form-group">
+            <label>期号标签 (--rima-header-label)</label>
+            <input type="text" id="meta-label" value="2026-7" oninput="updatePreview()">
+          </div>
+          <div class="form-group">
+            <label>Logo URL</label>
+            <input type="text" id="meta-logo" value="https://mc-anomaly-archives.wikidot.com/local--files/sandbox:okay-this-is-my-construction-competition-document-pl/ACTG-SITE-100.png" oninput="updatePreview()">
+          </div>
+        </div>
+      </div>
+      <div class="block-list" id="blockList"></div>
+      <div class="add-block-bar" onclick="addBlock('text')">
+        <span><i class="fa fa-plus-circle"></i> 添加内容块</span>
+      </div>
+    </div>
+  </div>
+  <div class="preview-panel">
+    <div class="preview-header">
+      <span><i class="fa fa-eye"></i> 预览</span>
+      <div class="preview-controls">
+        <button class="btn btn-sm" onclick="refreshPreview()"><i class="fa fa-refresh"></i> 刷新</button>
+      </div>
+    </div>
+    <div class="preview-frame-wrap">
+      <iframe id="previewFrame" sandbox="allow-scripts allow-same-origin"></iframe>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="exportModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2><i class="fa fa-code"></i> 导出的 Wikidot 源代码</h2>
+      <button class="close-btn" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <textarea id="exportText" readonly></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="copyExport()"><i class="fa fa-copy"></i> 复制</button>
+      <button class="btn btn-success" onclick="downloadExport()"><i class="fa fa-download"></i> 下载为 .txt</button>
+      <button class="btn" onclick="closeModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 内容块定义 =====
+// render: 生成预览 HTML（匹配 Wikidot 实际输出）
+// wikidot: 生成 Wikidot 源代码
+
+const BLOCK_TEMPLATES = {
+  'rima-title': {
+    type: 'rima-title', label: '半月刊标题', icon: 'fa-header',
+    fields: { line1: '滚木', accent: '不知道多久刊', line2: '二〇二六年七月 总第一一四五一四期' },
+    render: d => `<div class="rima-title">
+<p>${escapeHtml(d.line1)}<span style="color: var(--p-theme-color)">${escapeHtml(d.accent)}</span><br>${escapeHtml(d.line2)}</p>
+</div>`,
+    wikidot: d => `[[div class="rima-title"]]
+${d.line1}##var(--p-theme-color)|${d.accent}##
+${d.line2}
+[[/div]]`
+  },
+  news: {
+    type: 'news', label: '新闻块', icon: 'fa-newspaper-o',
+    fields: { title: '绿猫写月刊', content: '严肃批斗绿猫承诺一天内写完月刊实则三天还没弄完的行为' },
+    render: d => `<div class="news-block">
+<h2><span>${escapeHtml(d.title)}</span></h2>
+<p>${escapeHtml(d.content)}</p>
+</div>`,
+    wikidot: d => `[[div class="news-block"]]
+++ ${d.title}
+${d.content}
+[[/div]]`
+  },
+  banner: {
+    type: 'banner', label: 'Banner 头条', icon: 'fa-exclamation-triangle',
+    fields: { title: '头条新闻标题', content: '今天爆了。现在，解决爆了的问题，是非常非常重要的。' },
+    render: d => `<div class="banner">
+<h2><span>${escapeHtml(d.title)}</span></h2>
+<p>${escapeHtml(d.content)}</p>
+</div>`,
+    wikidot: d => `[[div class="banner"]]
+++ ${d.title}
+${d.content}
+[[/div]]`
+  },
+  featured: {
+    type: 'featured', label: '编辑选荐', icon: 'fa-star',
+    fields: { title: 'SCP-CN-XXXX - 代号：坠母', content: '总之我是节选', recommender: 'OxygenNine' },
+    render: d => `<div class="featured-block">
+<h2><span>${escapeHtml(d.title)}</span></h2>
+<p>${escapeHtml(d.content)}</p>
+<p><strong>推荐人：</strong>${escapeHtml(d.recommender)}</p>
+</div>`,
+    wikidot: d => `[[div class="featured-block"]]
+++ [[[${d.title}]]]
+${d.content}
+
+**推荐人：** [[user ${d.recommender}]]
+[[/div]]`
+  },
+  columns: {
+    type: 'columns', label: '双列布局', icon: 'fa-columns',
+    fields: { title1: '左列标题', content1: '带着这些问题，我们来审视一下弦月。', title2: '右列标题', content2: '每行有两列。移动端自动退化为一列。' },
+    render: d => `<div class="columns-2">
+<div class="news-block">
+<h2><span>${escapeHtml(d.title1)}</span></h2>
+<p>${escapeHtml(d.content1)}</p>
+</div>
+<div class="news-block">
+<h2><span>${escapeHtml(d.title2)}</span></h2>
+<p>${escapeHtml(d.content2)}</p>
+</div>
+</div>`,
+    wikidot: d => `[[div class="columns-2"]]
+[[div class="news-block"]]++ ${d.title1}
+${d.content1}
+[[/div]]
+[[div class="news-block"]]++ ${d.title2}
+${d.content2}
+[[/div]]
+[[/div]]`
+  },
+  content1: {
+    type: 'content1', label: '内容块', icon: 'fa-file-text',
+    fields: { content: '本站所有动向，浓缩成简单直接的图表！' },
+    render: d => `<blockquote>
+<p>${escapeHtml(d.content)}</p>
+</blockquote>`,
+    wikidot: d => `[[div class="content-block-1"]]
+${d.content}
+[[/div]]`
+  },
+  text: {
+    type: 'text', label: '纯文本', icon: 'fa-paragraph',
+    fields: { content: '在这里输入文本内容……' },
+    render: d => `<p>${escapeHtml(d.content).replace(/\n/g, '<br>')}</p>`,
+    wikidot: d => d.content
+  },
+  hr: {
+    type: 'hr', label: '分隔线', icon: 'fa-minus',
+    fields: {},
+    render: () => '<hr>',
+    wikidot: () => '----'
+  }
+};
+
+// ===== State =====
+let blocks = [];
+let nextId = 1;
+
+function escapeHtml(str) {
+  if (!str) return '';
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+// ===== Add Block =====
+function addBlock(type) {
+  const t = BLOCK_TEMPLATES[type];
+  if (!t) return;
+  const fields = {};
+  for (const [k, v] of Object.entries(t.fields)) fields[k] = v;
+  blocks.push({ id: nextId++, type, fields });
+  renderBlocks();
+  updatePreview();
+}
+
+// ===== Render Block Editor =====
+function renderBlocks() {
+  const c = document.getElementById('blockList');
+  c.innerHTML = '';
+  blocks.forEach((block, i) => {
+    const t = BLOCK_TEMPLATES[block.type];
+    if (!t) return;
+    const item = document.createElement('div');
+    item.className = 'block-item';
+    const hdr = document.createElement('div');
+    hdr.className = 'block-header';
+    hdr.innerHTML = `<span class="block-type-badge"><i class="fa ${t.icon}"></i> ${t.label}</span>
+      <div class="block-actions">
+        <button class="btn btn-sm" onclick="moveBlock(${i},-1)" title="上移"><i class="fa fa-chevron-up"></i></button>
+        <button class="btn btn-sm" onclick="moveBlock(${i},1)" title="下移"><i class="fa fa-chevron-down"></i></button>
+        <button class="btn btn-sm" onclick="duplicateBlock(${i})" title="复制"><i class="fa fa-copy"></i></button>
+        <button class="btn btn-sm btn-danger" onclick="deleteBlock(${i})" title="删除"><i class="fa fa-trash"></i></button>
+      </div>`;
+    const body = document.createElement('div');
+    body.className = 'block-body';
+    for (const [key, val] of Object.entries(t.fields)) {
+      const g = document.createElement('div');
+      g.className = 'form-group';
+      const lbl = document.createElement('label');
+      lbl.textContent = key;
+      const isLong = typeof val === 'string' && val.length > 80;
+      const inp = isLong ? document.createElement('textarea') : document.createElement('input');
+      if (isLong) inp.className = 'short-text'; else inp.type = 'text';
+      inp.value = block.fields[key] || '';
+      inp.dataset.field = key;
+      inp.oninput = function() { block.fields[this.dataset.field] = this.value; updatePreview(); };
+      g.appendChild(lbl); g.appendChild(inp); body.appendChild(g);
+    }
+    item.appendChild(hdr); item.appendChild(body); c.appendChild(item);
+  });
+}
+
+// ===== Block Ops =====
+function deleteBlock(i) { blocks.splice(i, 1); renderBlocks(); updatePreview(); }
+function duplicateBlock(i) {
+  const copy = JSON.parse(JSON.stringify(blocks[i])); copy.id = nextId++;
+  blocks.splice(i + 1, 0, copy); renderBlocks(); updatePreview();
+}
+function moveBlock(i, d) {
+  const n = i + d; if (n < 0 || n >= blocks.length) return;
+  [blocks[i], blocks[n]] = [blocks[n], blocks[i]]; renderBlocks(); updatePreview();
+}
+
+// ===== Preview =====
+function getPreviewHtml() {
+  const metaTitle = document.getElementById('meta-title').value || '维基月报';
+  const metaSlogan = document.getElementById('meta-slogan').value || '';
+  const metaLabel = document.getElementById('meta-label').value || '';
+  const metaLogo = document.getElementById('meta-logo').value || '';
+
+  let contentHtml = blocks.map(block => {
+    const t = BLOCK_TEMPLATES[block.type];
+    if (!t) return '';
+    try { return t.render(block.fields); } catch(e) { return `<p style="color:red">渲染错误: ${e.message}</p>`; }
+  }).join('\n');
+
+  if (!contentHtml.trim()) contentHtml = '<p style="color:#999;text-align:center;padding:2rem">点击工具栏按钮添加内容块</p>';
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<style>
+/* Peroxide 基础主题 */
+@import url('https://oxygennine.github.io/Peroxide/peroxide.css');
+/* Rima 半月刊主题 */
+@import url('https://scp-wiki-cn.wikidot.com/theme:rima/code/1');
+
+/* no-page-title */
+#page-title { display: none !important; }
+
+/* toggle-sidebar */
+@media (min-width: 768px) {
+  :root {
+    --p-sidebar-hover-button-color: var(--p-gray-5);
+    --p-sidebar-hover-button-top: 0rem;
+    --p-sidebar-background-color: var(--p-gray-0);
+  }
+  body div#content-wrap { display: block; }
+  div#side-bar { position: fixed; top: var(--p-sidebar-top); left: calc(var(--p-sidebar-width) * -1); transition: left var(--p-animation-duration-medium), box-shadow var(--p-animation-duration-medium); width: calc(var(--p-sidebar-width) - (var(--p-sidebar-padding-x) * 2)); padding: var(--p-sidebar-padding-y) var(--p-sidebar-padding-x); box-shadow: var(--p-shadow-1); height: 100vh; overflow-y: scroll; direction: rtl; text-align: left; z-index: 100; background-color: var(--p-sidebar-background-color) !important; }
+  div#side-bar:hover { left: 0rem; box-shadow: var(--p-shadow-3); }
+  div#side-bar:hover::after { opacity: 0; }
+  div#side-bar::after { content: ''; position: fixed; display: block; width: var(--p-sidebar-hover-button-width); height: var(--p-sidebar-hover-button-height); top: var(--p-sidebar-hover-button-top); left: var(--p-sidebar-hover-button-left); background-color: var(--p-sidebar-hover-button-color); -webkit-mask: var(--p-icon-sidebar-alt) center / 1.5rem no-repeat; mask: var(--p-icon-sidebar-alt) center / 1.5rem no-repeat; transition: opacity var(--p-animation-duration-short); transform: translateX(var(--p-sidebar-width)); opacity: 1; z-index: 100; }
+  #main-content { display: block !important; width: var(--p-main-content-max-width) !important; margin: 0 auto !important; }
+  div#action-area { --p-main-side-margin: 0; --p-main-extrude-margin: 0.65rem; }
+}
+
+/* 用户自定义 CSS */
+:root {
+    --p-header-logo-background: url( \`${metaLogo}\`);
+}
+div#container-wrap {
+  background-image: url('https://mc-anomaly-archives.wdfiles.com/local--files/sandbox%3Aokay-this-is-my-construction-competition-document-pl/rimadeco4.svg'), url('https://mc-anomaly-archives.wdfiles.com/local--files/sandbox%3Aokay-this-is-my-construction-competition-document-pl/rimadeco5.svg'), url('https://mc-anomaly-archives.wdfiles.com/local--files/sandbox%3Aokay-this-is-my-construction-competition-document-pl/rimadeco6.svg') !important;
+}
+:root:lang(cn) {
+  --p-header-title-content:"${metaTitle}";
+  --p-header-slogan-content: "${metaSlogan}";
+  --rima-header-label: "${metaLabel}";
+}
+</style></head>
+<body>
+<div id="container-wrap-wrap">
+<div id="container-wrap">
+<div id="container">
+<div id="content-wrap">
+<div id="main-content">
+<div id="page-content">
+${contentHtml}
+</div></div></div></div></div></div>
+</body></html>`;
+}
+
+function updatePreview() {
+  document.getElementById('previewFrame').srcdoc = getPreviewHtml();
+}
+function refreshPreview() { updatePreview(); }
+
+// ===== Export =====
+function getWikidotSource() {
+  const metaTitle = document.getElementById('meta-title').value || '维基月报';
+  const metaSlogan = document.getElementById('meta-slogan').value || '';
+  const metaLabel = document.getElementById('meta-label').value || '2026-7';
+  const metaLogo = document.getElementById('meta-logo').value || '';
+
+  let src = `[[include :scp-wiki-cn:theme:rima label=${metaLabel}
+|toggle-sidebar=*
+|no-page-title=*
+]]
+
+[[module CSS]]
+
+:root {
+    --p-header-logo-background: url( \`${metaLogo}\`);
+}
+
+div#container-wrap {
+  background-image: url('https://mc-anomaly-archives.wdfiles.com/local--files/sandbox%3Aokay-this-is-my-construction-competition-document-pl/rimadeco4.svg'), url('https://mc-anomaly-archives.wdfiles.com/local--files/sandbox%3Aokay-this-is-my-construction-competition-document-pl/rimadeco5.svg'), url('https://mc-anomaly-archives.wdfiles.com/local--files/sandbox%3Aokay-this-is-my-construction-competition-document-pl/rimadeco6.svg') !important;
+}
+
+:root:lang(cn) {
+  --p-header-title-content:"${metaTitle}";
+  --p-header-slogan-content: "${metaSlogan}";
+}
+
+[[/module]]
+
+`;
+
+  const parts = blocks.map(block => {
+    const t = BLOCK_TEMPLATES[block.type];
+    if (!t || !t.wikidot) return '';
+    try { return t.wikidot(block.fields); } catch(e) { return ''; }
+  }).filter(p => p);
+  src += parts.join('\n\n');
+  return src;
+}
+
+function exportWikidot() {
+  document.getElementById('exportText').value = getWikidotSource();
+  document.getElementById('exportModal').classList.add('open');
+}
+function closeModal() { document.getElementById('exportModal').classList.remove('open'); }
+function copyExport() {
+  const t = document.getElementById('exportText'); t.select(); document.execCommand('copy'); alert('已复制到剪贴板！');
+}
+function downloadExport() {
+  const text = document.getElementById('exportText').value;
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'wikidot-source.txt'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// Init
+addBlock('rima-title');
+addBlock('banner');
+addBlock('featured');
+addBlock('news');
+
+document.getElementById('exportModal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+/* Peroxide 基础主题 */
+@import url('https://oxygennine.github.io/Peroxide/peroxide.css');
+
+/* Rima 半月刊主题 */
+@import url('https://scp-wiki-cn.wikidot.com/theme:rima/code/1');
+
+/* 
+ * 用户自定义 CSS（用于 Wikidot [[module CSS]]）
+ * 以下内容对应导出时的自定义样式
+ */
+
+:root {
+    --p-header-logo-background: url( `https://mc-anomaly-archives.wikidot.com/local--files/sandbox:okay-this-is-my-construction-competition-document-pl/ACTG-SITE-100.png`);
+}
+
+div#container-wrap {
+  background-image: url('https://mc-anomaly-archives.wdfiles.com/local--files/sandbox%3Aokay-this-is-my-construction-competition-document-pl/rimadeco4.svg'), url('https://mc-anomaly-archives.wdfiles.com/local--files/sandbox%3Aokay-this-is-my-construction-competition-document-pl/rimadeco5.svg'), url('https://mc-anomaly-archives.wdfiles.com/local--files/sandbox%3Aokay-this-is-my-construction-competition-document-pl/rimadeco6.svg') !important;
+}
+
+:root:lang(cn) {
+  --p-header-title-content:"维基月报";
+  --p-header-slogan-content: "记录，保存，并最终确证我们所知的一切。";
+}
+
+/* no-page-title 参数 */
+#page-title {
+  display: none !important;
+}
+
+/* toggle-sidebar 参数 */
+@media (min-width: 768px) {
+  :root {
+    --p-sidebar-hover-button-color: var(--p-gray-5);
+    --p-sidebar-hover-button-top: 0rem;
+    --p-sidebar-background-color: var(--p-gray-0);
+  }
+  body div#content-wrap {
+    display: block;
+  }
+  div#side-bar {
+    position: fixed;
+    top: var(--p-sidebar-top);
+    left: calc(var(--p-sidebar-width) * -1);
+    transition: left var(--p-animation-duration-medium), box-shadow var(--p-animation-duration-medium);
+    width: calc(var(--p-sidebar-width) - (var(--p-sidebar-padding-x) * 2));
+    padding: var(--p-sidebar-padding-y) var(--p-sidebar-padding-x);
+    box-shadow: var(--p-shadow-1);
+    height: 100vh;
+    overflow-y: scroll;
+    direction: rtl;
+    text-align: left;
+    z-index: 100;
+    background-color: var(--p-sidebar-background-color) !important;
+  }
+  div#side-bar:hover {
+    left: 0rem;
+    box-shadow: var(--p-shadow-3);
+  }
+  div#side-bar:hover::after {
+    opacity: 0;
+  }
+  div#side-bar::after {
+    content: '';
+    position: fixed;
+    display: block;
+    width: var(--p-sidebar-hover-button-width);
+    height: var(--p-sidebar-hover-button-height);
+    top: var(--p-sidebar-hover-button-top);
+    left: var(--p-sidebar-hover-button-left);
+    background-color: var(--p-sidebar-hover-button-color);
+    -webkit-mask: var(--p-icon-sidebar-alt) center / 1.5rem no-repeat;
+    mask: var(--p-icon-sidebar-alt) center / 1.5rem no-repeat;
+    transition: opacity var(--p-animation-duration-short);
+    transform: translateX(var(--p-sidebar-width));
+    opacity: 1;
+    z-index: 100;
+  }
+  #main-content {
+    display: block !important;
+    width: var(--p-main-content-max-width) !important;
+    margin: 0 auto !important;
+  }
+  div#action-area {
+    --p-main-side-margin: 0;
+    --p-main-extrude-margin: 0.65rem;
+  }
+}
